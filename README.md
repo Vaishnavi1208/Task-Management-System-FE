@@ -8,15 +8,15 @@ TaskFlow, the frontend of the [Task Management System](https://github.com/Vaishn
 - Dashboard with your open and overdue tasks and the progress of active sprints
 - Backlog page: plan tasks into sprints by drag and drop, then start, complete or reopen a sprint
 - Sprint board with a column per status
-- Task details with assignees, due date and threaded comments. `?task=<id>` links to a task
-- Search and filters by assignee, status and due date, with paging over all tasks
+- Task details with type, priority, story points, labels, assignees, due date and threaded comments. `?task=<id>` links to a task
+- Search and filters by assignee, status, type, priority, label and due date, with paging over all tasks
 - Light and dark mode
 
 ## Run it locally
 
 You need Node.js 22.22.3+, 24.15+ or 26+, Java 25 and PostgreSQL.
 
-1. Start the backend on port 8080. It must include `POST /auth/login`, the paged `GET /tasks`, `GET /tasks/summary`, `GET /comments?taskId=` and `POST /sprints/{id}/complete`:
+1. Start the backend on port 8080. It must include `POST /auth/login`, the paged `GET /tasks`, `GET /tasks/summary`, `GET /comments?taskId=`, `POST /sprints/{id}/complete`, and tasks with a type, priority, story points and labels:
 
    ```shell
    cd Task-Management-System/src/main/task-management-system

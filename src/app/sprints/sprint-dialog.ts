@@ -4,6 +4,7 @@ import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@a
 
 import { MAX_TEXT } from '../common/limits';
 import { Toasts } from '../common/toasts';
+import { UnreadableInput } from '../common/unreadable-input';
 import { notBlank } from '../common/validators';
 import { Store } from '../workspace/store';
 import { Sprint } from './sprint.models';
@@ -15,7 +16,7 @@ function datesInOrder(group: AbstractControl): { dates: true } | null {
 
 @Component({
   selector: 'app-sprint-dialog',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, UnreadableInput],
   template: `
     <form [formGroup]="form" (ngSubmit)="save()">
       <div class="modal-header">
@@ -36,7 +37,19 @@ function datesInOrder(group: AbstractControl): { dates: true } | null {
         <div class="row mb-3">
           <div class="col">
             <label class="form-label" for="sprint-start">Start date</label>
-            <input id="sprint-start" type="date" class="form-control" formControlName="startDate" />
+            <input
+              id="sprint-start"
+              type="date"
+              class="form-control"
+              formControlName="startDate"
+              [class.is-invalid]="form.controls.startDate.invalid"
+              aria-describedby="sprint-start-error"
+            />
+            <div class="invalid-feedback" id="sprint-start-error">
+              @if (form.controls.startDate.invalid) {
+                Enter a complete date that exists.
+              }
+            </div>
           </div>
           <div class="col">
             <label class="form-label" for="sprint-end">End date</label>
@@ -45,11 +58,15 @@ function datesInOrder(group: AbstractControl): { dates: true } | null {
               type="date"
               class="form-control"
               formControlName="endDate"
-              [class.is-invalid]="form.hasError('dates')"
+              [class.is-invalid]="form.controls.endDate.invalid || form.hasError('dates')"
               aria-describedby="sprint-dates-error"
             />
             <div class="invalid-feedback" id="sprint-dates-error">
-              The end date is before the start date.
+              @if (form.controls.endDate.invalid) {
+                Enter a complete date that exists.
+              } @else if (form.hasError('dates')) {
+                The end date is before the start date.
+              }
             </div>
           </div>
         </div>

@@ -31,6 +31,9 @@
           <span class="small text-body-secondary me-auto">
             {{ filtering() ? section.tasks.length + ' of ' + section.total : section.total }}
             {{ section.total === 1 ? 'task' : 'tasks' }}
+            @if (section.points) {
+              · {{ section.points }} {{ section.points === 1 ? 'point' : 'points' }}
+            }
           </span>
           @if (section.sprint; as sprint) {
             @if (sprint.status === 'PLANNED') {
@@ -107,11 +110,15 @@
               queryParamsHandling="merge"
               draggable="false"
             >
+              <app-type-icon [type]="task.type" />
               <span class="task-key">#{{ task.taskId }}</span>
               <span class="title" [class.text-decoration-line-through]="task.status === 'DONE'">
                 {{ task.title || 'Untitled task' }}
               </span>
-              <app-due-date [task]="task" />
+              <app-labels class="extra" [labels]="task.labels" />
+              <app-due-date class="extra" [task]="task" />
+              <app-story-points class="extra" [points]="task.storyPoints" />
+              <app-priority-icon [priority]="task.priority" />
               <app-status-badge [status]="task.status" />
               <app-avatars [userIds]="task.assigneeIds" />
             </a>

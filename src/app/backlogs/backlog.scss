@@ -32,8 +32,12 @@ section {
   white-space: nowrap;
 }
 
+app-labels {
+  max-width: 35%;
+}
+
 @media (max-width: 575.98px) {
-  .row-item app-due-date {
+  .row-item .extra {
     display: none;
   }
 }

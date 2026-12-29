@@ -2,7 +2,7 @@ import { Component, computed, inject, model } from '@angular/core';
 
 import { Store } from '../workspace/store';
 import { DueFilter, NO_FILTER, TaskFilter, isFiltering } from './task-filter';
-import { STATUSES, TaskStatus } from './task.models';
+import { PRIORITIES, STATUSES, TYPES, TaskPriority, TaskStatus, TaskType } from './task.models';
 
 @Component({
   selector: 'app-filter-bar',
@@ -43,6 +43,42 @@ import { STATUSES, TaskStatus } from './task.models';
       </select>
       <select
         class="form-select form-select-sm"
+        aria-label="Type"
+        (change)="setType($any($event.target).value)"
+      >
+        <option value="" [selected]="!filter().type">Any type</option>
+        @for (type of types; track type.value) {
+          <option [value]="type.value" [selected]="filter().type === type.value">
+            {{ type.label }}
+          </option>
+        }
+      </select>
+      <select
+        class="form-select form-select-sm"
+        aria-label="Priority"
+        (change)="setPriority($any($event.target).value)"
+      >
+        <option value="" [selected]="!filter().priority">Any priority</option>
+        @for (priority of priorities; track priority.value) {
+          <option [value]="priority.value" [selected]="filter().priority === priority.value">
+            {{ priority.label }}
+          </option>
+        }
+      </select>
+      @if (labels().length) {
+        <select
+          class="form-select form-select-sm"
+          aria-label="Label"
+          (change)="patch({ label: $any($event.target).value || null })"
+        >
+          <option value="" [selected]="!filter().label">Any label</option>
+          @for (label of labels(); track label) {
+            <option [value]="label" [selected]="filter().label === label">{{ label }}</option>
+          }
+        </select>
+      }
+      <select
+        class="form-select form-select-sm"
         aria-label="Due date"
         (change)="setDue($any($event.target).value)"
       >
@@ -62,6 +98,12 @@ import { STATUSES, TaskStatus } from './task.models';
     .form-select {
       width: 11rem;
     }
+    @media (max-width: 575.98px) {
+      .form-control,
+      .form-select {
+        width: calc(50% - 0.25rem);
+      }
+    }
   `,
 })
 export class FilterBar {
@@ -69,6 +111,14 @@ export class FilterBar {
   readonly filter = model.required<TaskFilter>();
   protected readonly active = computed(() => isFiltering(this.filter()));
   protected readonly statuses = STATUSES;
+  protected readonly types = TYPES;
+  protected readonly priorities = PRIORITIES;
+  /** Keeps the chosen label, even when no task has it any longer. */
+  protected readonly labels = computed(() => {
+    const chosen = this.filter().label;
+    const labels = this.store.labels();
+    return chosen && !labels.includes(chosen) ? [...labels, chosen] : labels;
+  });
   protected readonly dueOptions: { value: DueFilter; label: string }[] = [
     { value: '', label: 'Any due date' },
     { value: 'overdue', label: 'Overdue' },
@@ -84,6 +134,12 @@ export class FilterBar {
   }
   protected setStatus(value: string): void {
     this.patch({ status: (value || null) as TaskStatus | null });
+  }
+  protected setType(value: string): void {
+    this.patch({ type: (value || null) as TaskType | null });
+  }
+  protected setPriority(value: string): void {
+    this.patch({ priority: (value || null) as TaskPriority | null });
   }
   protected setDue(value: string): void {
     this.patch({ due: value as DueFilter });

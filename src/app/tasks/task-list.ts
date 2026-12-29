@@ -8,16 +8,30 @@ import { Avatars } from '../users/avatars';
 import { Store } from '../workspace/store';
 import { DueDate } from './due-date';
 import { FilterBar } from './filter-bar';
+import { Labels } from './labels';
+import { PriorityIcon } from './priority-icon';
 import { StatusBadge } from './status-badge';
+import { StoryPoints } from './story-points';
 import { TaskApi } from './task-api';
 import { NO_FILTER, TaskFilter, isFiltering } from './task-filter';
 import { TaskPage } from './task.models';
+import { TypeIcon } from './type-icon';
 
 const PAGE_SIZE = 50;
 
 @Component({
   selector: 'app-task-list-page',
-  imports: [RouterLink, Avatars, DueDate, FilterBar, StatusBadge],
+  imports: [
+    RouterLink,
+    Avatars,
+    DueDate,
+    FilterBar,
+    Labels,
+    PriorityIcon,
+    StatusBadge,
+    StoryPoints,
+    TypeIcon,
+  ],
   template: `
     <div class="page">
       <h1 class="fs-4 mb-3">All tasks</h1>
@@ -45,6 +59,8 @@ const PAGE_SIZE = 50;
               <th scope="col">Key</th>
               <th scope="col">Title</th>
               <th scope="col">Status</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Points</th>
               <th scope="col">Assignees</th>
               <th scope="col">Due</th>
               <th scope="col">Sprint</th>
@@ -54,7 +70,7 @@ const PAGE_SIZE = 50;
           <tbody>
             @for (task of result()?.data; track task.taskId) {
               <tr>
-                <td class="task-key">#{{ task.taskId }}</td>
+                <td class="task-key"><app-type-icon [type]="task.type" /> #{{ task.taskId }}</td>
                 <td class="text-break">
                   <a
                     [routerLink]="[]"
@@ -62,8 +78,11 @@ const PAGE_SIZE = 50;
                     queryParamsHandling="merge"
                     >{{ task.title || 'Untitled task' }}</a
                   >
+                  <app-labels class="mt-1" [labels]="task.labels" />
                 </td>
                 <td><app-status-badge [status]="task.status" /></td>
+                <td><app-priority-icon [priority]="task.priority" /></td>
+                <td><app-story-points [points]="task.storyPoints" /></td>
                 <td><app-avatars [userIds]="task.assigneeIds" /></td>
                 <td><app-due-date [task]="task" /></td>
                 <td>{{ store.sprintOf(task)?.name }}</td>
@@ -72,7 +91,7 @@ const PAGE_SIZE = 50;
             }
             @if (result()?.total === 0) {
               <tr>
-                <td colspan="7" class="text-center text-body-secondary py-4">
+                <td colspan="9" class="text-center text-body-secondary py-4">
                   {{ filtering() ? 'No tasks match the filters.' : 'No tasks yet.' }}
                 </td>
               </tr>

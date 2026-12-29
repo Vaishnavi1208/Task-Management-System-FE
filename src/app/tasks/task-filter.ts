@@ -1,5 +1,5 @@
 import { addDays, isoDate } from '../common/dates';
-import { Task, TaskStatus } from './task.models';
+import { Task, TaskPriority, TaskStatus, TaskType } from './task.models';
 
 export type DueFilter = '' | 'overdue' | 'week' | 'none';
 
@@ -9,12 +9,24 @@ export interface TaskFilter {
   assignee: number | 'none' | null;
   status: TaskStatus | null;
   due: DueFilter;
+  type: TaskType | null;
+  priority: TaskPriority | null;
+  label: string | null;
 }
 
-export const NO_FILTER: TaskFilter = { text: '', assignee: null, status: null, due: '' };
+export const NO_FILTER: TaskFilter = {
+  text: '',
+  assignee: null,
+  status: null,
+  due: '',
+  type: null,
+  priority: null,
+  label: null,
+};
 
 export function isFiltering(filter: TaskFilter): boolean {
-  return !!filter.text.trim() || filter.assignee !== null || !!filter.status || !!filter.due;
+  const { text, assignee, ...choices } = filter;
+  return !!text.trim() || assignee !== null || Object.values(choices).some((choice) => !!choice);
 }
 
 export function isOverdue(task: Task, today = isoDate(new Date())): boolean {
@@ -36,6 +48,15 @@ export function matches(task: Task, filter: TaskFilter, today = isoDate(new Date
     return false;
   }
   if (filter.status && task.status !== filter.status) {
+    return false;
+  }
+  if (filter.type && task.type !== filter.type) {
+    return false;
+  }
+  if (filter.priority && task.priority !== filter.priority) {
+    return false;
+  }
+  if (filter.label && !task.labels.includes(filter.label)) {
     return false;
   }
   switch (filter.due) {

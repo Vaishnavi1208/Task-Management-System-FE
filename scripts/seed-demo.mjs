@@ -137,9 +137,30 @@ const tasks = [
   ['Write the returns policy', null, 'OPEN', 'meera', ['asha'], [other], 10],
   ['Compare delivery partners', 'Price, coverage and tracking.', 'NEW', 'ravi', [], [other], null],
 ];
+// title: type, priority, story points, labels
+const details = {
+  'Set up the product catalogue': ['STORY', 'HIGH', 8, ['catalogue']],
+  'Design the home page': ['STORY', 'MEDIUM', 5, ['design']],
+  'Design the checkout page': ['STORY', 'HIGH', 5, ['design', 'checkout']],
+  'Card payment fails on Safari': ['BUG', 'HIGHEST', 3, ['checkout', 'payments']],
+  'Review the address form': ['TASK', 'MEDIUM', 2, ['checkout', 'design']],
+  'Send an order confirmation email': ['STORY', 'HIGH', 3, ['email']],
+  'Show delivery costs before payment': ['STORY', 'MEDIUM', null, ['checkout', 'delivery']],
+  'Suggest products while typing': ['STORY', 'MEDIUM', 5, ['search']],
+  'Filter products by size and colour': ['STORY', 'LOW', null, ['search', 'catalogue']],
+  'Support gift cards': ['STORY', 'LOW', null, ['payments']],
+  'Translate the shop into Marathi': ['TASK', 'LOWEST', null, []],
+  'Write the returns policy': ['TASK', 'HIGH', 1, ['delivery']],
+  'Compare delivery partners': ['TASK', 'MEDIUM', 2, ['delivery']],
+};
 const taskIds = {};
 for (const [title, description, status, creator, assignees, boardIds, due] of tasks) {
+  const [type, priority, storyPoints, labels] = details[title];
   const task = {
+    type,
+    priority,
+    storyPoints,
+    labels,
     title,
     description,
     status,

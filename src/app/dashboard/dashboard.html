@@ -18,9 +18,11 @@
             [routerLink]="[]"
             [queryParams]="{ task: task.taskId }"
           >
+            <app-type-icon [type]="task.type" />
             <span class="task-key">#{{ task.taskId }}</span>
             <span class="me-auto text-truncate">{{ task.title || 'Untitled task' }}</span>
             <app-due-date [task]="task" />
+            <app-priority-icon [priority]="task.priority" />
             <app-status-badge [status]="task.status" />
           </a>
         } @empty {

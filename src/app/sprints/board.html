@@ -36,6 +36,11 @@
           <h2 class="small fw-semibold px-1">
             {{ column.label }}
             <span class="text-body-secondary fw-normal ms-1">{{ column.tasks.length }}</span>
+            @if (column.points) {
+              <span class="text-body-secondary fw-normal float-end">
+                {{ column.points }} {{ column.points === 1 ? 'point' : 'points' }}
+              </span>
+            }
           </h2>
           <div
             class="cards rounded"
@@ -55,8 +60,12 @@
                 draggable="false"
               >
                 <span class="d-block mb-2 text-break">{{ task.title || 'Untitled task' }}</span>
+                <app-labels class="mb-2" [labels]="task.labels" />
                 <span class="d-flex flex-wrap align-items-center gap-2">
+                  <app-type-icon [type]="task.type" />
                   <span class="task-key">#{{ task.taskId }}</span>
+                  <app-priority-icon [priority]="task.priority" />
+                  <app-story-points [points]="task.storyPoints" />
                   <app-due-date [task]="task" />
                   <app-avatars class="ms-auto" [userIds]="task.assigneeIds" />
                 </span>
