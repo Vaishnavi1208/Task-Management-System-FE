@@ -145,7 +145,7 @@ for (const [title, description, status, creator, assignees, boardIds, due] of ta
     status,
     assigneeIds: assignees.map((name) => ids[name]),
     boardIds: [...new Set(boardIds)],
-    dueDate: due === null ? null : `${day(due)}T23:59:59`,
+    dueDate: due === null ? null : day(due),
   };
   taskIds[title] = (await call('POST', '/tasks', task, creator)).taskId;
 }

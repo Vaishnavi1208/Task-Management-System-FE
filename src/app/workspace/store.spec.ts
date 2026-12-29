@@ -3,7 +3,7 @@ import { of, throwError } from 'rxjs';
 
 import { BacklogApi } from '../backlogs/backlog-api';
 import { SprintApi } from '../sprints/sprint-api';
-import { Sprint, SprintInput } from '../sprints/sprint.models';
+import { Sprint } from '../sprints/sprint.models';
 import { TaskApi } from '../tasks/task-api';
 import { Task, TaskInput } from '../tasks/task.models';
 import { UserApi } from '../users/user-api';
@@ -38,7 +38,7 @@ describe('Store', () => {
     get: vi.fn(),
     summary: vi.fn(() => of({ byStatus: {}, byBoard: { 1: 3 } })),
   };
-  const sprintApi = { update: vi.fn(), delete: vi.fn() };
+  const sprintApi = { patch: vi.fn(), complete: vi.fn() };
 
   beforeEach(() => {
     saved = [task(1, 'DONE', [1, 10]), task(2, 'OPEN', [2, 10]), task(3, 'NEW', [10])];
@@ -46,10 +46,6 @@ describe('Store', () => {
       saved = saved.map((t) => (t.taskId === id ? { ...t, ...changes } : t));
       return of(saved.find((t) => t.taskId === id)!);
     });
-    sprintApi.update
-      .mockReset()
-      .mockImplementation((sprintId: number, input: SprintInput) => of({ sprintId, ...input }));
-    sprintApi.delete.mockReset().mockReturnValue(of(undefined));
     TestBed.configureTestingModule({
       providers: [
         { provide: TaskApi, useValue: taskApi },
@@ -67,39 +63,50 @@ describe('Store', () => {
     store.tasks.set(saved);
   });
 
-  const boards = () => store.tasks().map((t) => t.boardIds);
-
   it('keeps the backlog of a task that moves between sprints', async () => {
     await store.moveToSprint(store.tasks()[1], 11);
     expect(store.tasks()[1].boardIds).toEqual([2, 11]);
   });
 
-  it('completes a sprint, moving only unfinished tasks', async () => {
-    await store.completeSprint(store.sprints()[0], 11);
-    expect(boards()).toEqual([[1, 10], [2, 11], [11]]);
+  it('completes a sprint and shows where the backend moved its tasks', async () => {
+    const moved = [task(1, 'DONE', [1, 10]), task(2, 'OPEN', [2, 11])];
+    sprintApi.complete.mockReturnValue(of(sprint(10, 'COMPLETED')));
+    taskApi.current.mockReturnValue(of(moved));
+
+    await store.completeSprint(10, 11);
+    expect(sprintApi.complete).toHaveBeenCalledWith(10, 11);
     expect(store.sprints()[0].status).toBe('COMPLETED');
+    expect(store.tasks()).toEqual(moved);
   });
 
-  it('leaves no task without a board when a sprint is deleted', async () => {
-    await store.deleteSprint(10);
-    expect(boards()).toEqual([[1], [2], [1]]);
-    expect(store.sprints().map((s) => s.sprintId)).toEqual([11]);
+  it('changes nothing when the backend refuses to complete a sprint', async () => {
+    sprintApi.complete.mockReturnValue(throwError(() => new Error('offline')));
+    await expect(store.completeSprint(10, null)).rejects.toThrow('offline');
+    expect(store.sprints()[0].status).toBe('ACTIVE');
+    expect(store.tasks()).toEqual(saved);
   });
 
-  it('keeps the sprint when moving its tasks fails', async () => {
-    taskApi.update.mockReturnValue(throwError(() => new Error('offline')));
-    await expect(store.deleteSprint(10)).rejects.toThrow('offline');
-    expect(sprintApi.delete).not.toHaveBeenCalled();
+  it('starts and reopens a sprint without sending fields a colleague may have edited', async () => {
+    const edited = { ...sprint(11, 'ACTIVE'), goal: 'Edited by a colleague' };
+    sprintApi.patch.mockReturnValue(of(edited));
+    taskApi.current.mockReturnValue(of(saved));
+
+    await store.startSprint(11, { startDate: '2026-06-01' });
+    expect(sprintApi.patch).toHaveBeenLastCalledWith(11, {
+      startDate: '2026-06-01',
+      status: 'ACTIVE',
+    });
+    await store.reopenSprint(11);
+    expect(sprintApi.patch).toHaveBeenLastCalledWith(11, { status: 'ACTIVE' });
+    expect(store.sprints()[1]).toEqual(edited);
   });
 
-  it('loads the finished tasks of a sprint that is reopened', async () => {
-    const { sprintId, ...input } = sprint(12, 'COMPLETED');
-    store.sprints.update((sprints) => [...sprints, { sprintId, ...input }]);
-    const finished = task(4, 'DONE', [1, 12]);
-    taskApi.current.mockReturnValue(of([...saved, finished]));
-
-    await store.updateSprint(12, { ...input, status: 'ACTIVE' });
-    expect(store.tasksIn(12)).toEqual([finished]);
+  it('shows unfinished tasks of a completed sprint in the backlog again', () => {
+    store.sprints.set([sprint(10, 'ACTIVE'), sprint(12, 'COMPLETED')]);
+    expect(store.isUnplanned(task(5, 'OPEN', [1]))).toBe(true);
+    expect(store.isUnplanned(task(5, 'OPEN', [1, 10]))).toBe(false);
+    expect(store.isUnplanned(task(5, 'OPEN', [1, 12]))).toBe(true);
+    expect(store.isUnplanned(task(5, 'DONE', [1, 12]))).toBe(false);
   });
 
   it('finds a task it has not loaded, and keeps it once it is changed', async () => {

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
+import { isoDate } from '../common/dates';
 import { NO_FILTER, TaskFilter } from './task-filter';
 import { Task, TaskInput, TaskPage, TaskSummary } from './task.models';
 
@@ -23,7 +24,7 @@ export class TaskApi {
       ...(filter.text.trim() && { q: filter.text.trim() }),
       ...(filter.assignee !== null && { assigneeId: filter.assignee }),
       ...(filter.status && { status: filter.status }),
-      ...(filter.due && { due: filter.due }),
+      ...(filter.due && { due: filter.due, today: isoDate(new Date()) }),
     };
     return this.http.get<TaskPage>(this.url, { params });
   }

@@ -18,10 +18,18 @@ export class SprintApi {
   create(sprint: SprintInput): Observable<Sprint> {
     return this.http.post<Sprint>(this.url, sprint);
   }
-  /** PUT, because the backend's PATCH cannot clear a goal or a date. */
+  /** Replaces every field: PATCH cannot clear a goal or a date. */
   update(id: number, sprint: SprintInput): Observable<Sprint> {
     return this.http.put<Sprint>(`${this.url}/${id}`, sprint);
   }
+  patch(id: number, changes: Partial<SprintInput>): Observable<Sprint> {
+    return this.http.patch<Sprint>(`${this.url}/${id}`, changes);
+  }
+  /** Moves unfinished tasks to another sprint, or back to their backlog when that is null. */
+  complete(id: number, moveTo: number | null): Observable<Sprint> {
+    return this.http.post<Sprint>(`${this.url}/${id}/complete`, { moveTo });
+  }
+  /** The backend returns the sprint's tasks to their backlog. */
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}`);
   }

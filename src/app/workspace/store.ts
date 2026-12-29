@@ -154,25 +154,10 @@ export class Store {
     return this.updateTaskNow(task, { boardIds: [backlogId] });
   }
 
-  /** Plans a task into a sprint, or takes it out of its sprint when `sprintId` is null. */
-  async moveToSprint(task: Task, sprintId: number | null): Promise<void> {
-    return this.updateTaskNow(task, { boardIds: this.boardIdsFor(task, sprintId) });
-  }
-
-  private boardIdsFor(task: Task, sprintId: number | null): number[] {
-    const boardIds = task.boardIds.filter((id) => !this.sprintsById().has(id));
-    if (sprintId !== null) {
-      boardIds.push(sprintId);
-    }
-    if (boardIds.length === 0) {
-      // A task that only ever was in a sprint needs a backlog to return to.
-      const backlog = this.backlogs()[0];
-      if (!backlog) {
-        throw new Error('Create a backlog first');
-      }
-      boardIds.push(backlog.boardId);
-    }
-    return boardIds;
+  /** A task that is planned into a sprint stays in its backlog. */
+  moveToSprint(task: Task, sprintId: number): Promise<void> {
+    const backlogIds = task.boardIds.filter((id) => !this.sprintsById().has(id));
+    return this.updateTaskNow(task, { boardIds: [...backlogIds, sprintId] });
   }
 
   async createBacklog(name: string): Promise<void> {
@@ -196,45 +181,65 @@ export class Store {
     this.sprints.update((sprints) => [...sprints, sprint]);
   }
 
+  /** Replaces every field, for the edit form. */
   async updateSprint(id: number, input: SprintInput): Promise<void> {
-    const reopened =
-      this.sprintsById().get(id)?.status === 'COMPLETED' && input.status !== 'COMPLETED';
-    const updated = await firstValueFrom(this.sprintApi.update(id, input));
-    this.sprints.update((sprints) => sprints.map((s) => (s.sprintId === id ? updated : s)));
-    if (reopened) {
-      this.setTasks(await firstValueFrom(this.taskApi.current()));
-    }
+    this.replaceSprint(await firstValueFrom(this.sprintApi.update(id, input)));
   }
 
-  /** Moves unfinished tasks to another sprint, or to the backlog, then closes the sprint. */
-  async completeSprint(sprint: Sprint, moveTo: number | null): Promise<void> {
-    await this.moveAll(
-      this.tasksIn(sprint.sprintId).filter((task) => task.status !== 'DONE'),
-      moveTo,
+  /** Sends only what the start changes, to keep a colleague's edits to the rest. */
+  async startSprint(id: number, dates: Partial<SprintInput>): Promise<void> {
+    this.replaceSprint(
+      await firstValueFrom(this.sprintApi.patch(id, { ...dates, status: 'ACTIVE' })),
     );
-    const { sprintId, ...input } = sprint;
-    await this.updateSprint(sprintId, { ...input, status: 'COMPLETED' });
   }
 
-  /** Returns the sprint's tasks to the backlog first, so that none is left without a board. */
+  async reopenSprint(id: number): Promise<void> {
+    this.replaceSprint(await firstValueFrom(this.sprintApi.patch(id, { status: 'ACTIVE' })));
+    await this.reloadTasks();
+  }
+
+  /** Moves unfinished tasks to another sprint, or to the backlog, and closes the sprint. */
+  async completeSprint(id: number, moveTo: number | null): Promise<void> {
+    this.replaceSprint(await firstValueFrom(this.sprintApi.complete(id, moveTo)));
+    await this.reloadTasks();
+  }
+
+  /** The sprint's tasks return to the backlog. */
   async deleteSprint(id: number): Promise<void> {
-    await this.moveAll(this.tasksIn(id), null);
     await firstValueFrom(this.sprintApi.delete(id));
     this.sprints.update((sprints) => sprints.filter((sprint) => sprint.sprintId !== id));
+    await this.reloadTasks();
+  }
+
+  /** Also picks up what colleagues have changed. */
+  async reloadTasks(): Promise<void> {
+    this.setTasks(await firstValueFrom(this.taskApi.current()));
+    this.taskChanged();
+  }
+
+  /**
+   * Whether the task belongs in its backlog's list. An open sprint shows its tasks itself, and
+   * a completed one keeps those that are done.
+   */
+  isUnplanned(task: Task): boolean {
+    return !task.boardIds.some((id) => {
+      const sprint = this.sprintsById().get(id);
+      return !!sprint && (sprint.status !== 'COMPLETED' || task.status === 'DONE');
+    });
   }
 
   tasksIn(boardId: number): Task[] {
     return this.tasks().filter((task) => task.boardIds.includes(boardId));
   }
 
-  private async moveAll(tasks: Task[], sprintId: number | null): Promise<void> {
-    for (const task of tasks) {
-      await this.moveToSprint(task, sprintId);
-    }
-  }
-
   private taskChanged(): void {
     this.taskChanges.update((count) => count + 1);
+  }
+
+  private replaceSprint(sprint: Sprint): void {
+    this.sprints.update((sprints) =>
+      sprints.map((s) => (s.sprintId === sprint.sprintId ? sprint : s)),
+    );
   }
 
   /** Adds the task if it is not there yet. */

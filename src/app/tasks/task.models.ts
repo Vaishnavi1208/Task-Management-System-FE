@@ -10,6 +10,7 @@ export interface Task {
   /** Backlogs and sprints share one id space: a task can be on both kinds of board. */
   boardIds: number[];
   createdAt: string;
+  /** A day as YYYY-MM-DD. */
   dueDate: string | null;
 }
 

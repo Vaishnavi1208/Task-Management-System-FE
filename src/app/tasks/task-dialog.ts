@@ -50,7 +50,7 @@ export class TaskDialog {
     backlogId: [this.initialBacklogId()],
     sprintId: [this.currentSprint?.sprintId ?? 0],
     assigneeIds: [this.task?.assigneeIds ?? []],
-    dueDate: [this.task?.dueDate?.slice(0, 10) ?? ''],
+    dueDate: [this.task?.dueDate ?? ''],
   });
 
   protected toggleAssignee(userId: number): void {
@@ -77,7 +77,7 @@ export class TaskDialog {
       // Deactivated users cannot be sent back, the backend no longer accepts them.
       assigneeIds: value.assigneeIds.filter((id) => this.store.usersById().has(id)),
       boardIds,
-      dueDate: value.dueDate ? `${value.dueDate}T23:59:59` : null,
+      dueDate: value.dueDate || null,
     };
     this.saving.set(true);
     try {

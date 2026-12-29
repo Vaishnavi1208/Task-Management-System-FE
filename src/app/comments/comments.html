@@ -59,7 +59,7 @@
         <button type="button" class="btn btn-sm btn-link" (click)="action.set(null)">Cancel</button>
       } @else if (is('delete', comment)) {
         <p class="my-1" role="alert">
-          Delete this comment{{ comment.replies.length ? ' and all its replies' : '' }}?
+          Delete this comment{{ comment.replies.length ? ' and your replies to it' : '' }}?
         </p>
         <button
           type="button"
@@ -87,9 +87,15 @@
           >
             Edit
           </button>
-          <button type="button" class="btn btn-sm btn-link p-0" (click)="start('delete', comment)">
-            Delete
-          </button>
+          @if (canDelete(comment)) {
+            <button
+              type="button"
+              class="btn btn-sm btn-link p-0"
+              (click)="start('delete', comment)"
+            >
+              Delete
+            </button>
+          }
         }
       }
       @if (is('reply', comment)) {

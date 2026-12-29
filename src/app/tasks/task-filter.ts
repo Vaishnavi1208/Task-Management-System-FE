@@ -1,3 +1,4 @@
+import { addDays, isoDate } from '../common/dates';
 import { Task, TaskStatus } from './task.models';
 
 export type DueFilter = '' | 'overdue' | 'week' | 'none';
@@ -16,11 +17,11 @@ export function isFiltering(filter: TaskFilter): boolean {
   return !!filter.text.trim() || filter.assignee !== null || !!filter.status || !!filter.due;
 }
 
-export function isOverdue(task: Task, now = new Date()): boolean {
-  return !!task.dueDate && task.status !== 'DONE' && new Date(task.dueDate) < now;
+export function isOverdue(task: Task, today = isoDate(new Date())): boolean {
+  return !!task.dueDate && task.status !== 'DONE' && task.dueDate < today;
 }
 
-export function matches(task: Task, filter: TaskFilter, now = new Date()): boolean {
+export function matches(task: Task, filter: TaskFilter, today = isoDate(new Date())): boolean {
   const text = filter.text.trim().toLowerCase();
   if (text) {
     const haystack = `#${task.taskId} ${task.title ?? ''} ${task.description ?? ''}`.toLowerCase();
@@ -39,16 +40,9 @@ export function matches(task: Task, filter: TaskFilter, now = new Date()): boole
   }
   switch (filter.due) {
     case 'overdue':
-      return isOverdue(task, now);
-    case 'week': {
-      if (!task.dueDate) {
-        return false;
-      }
-      const due = new Date(task.dueDate);
-      const weekAhead = new Date(now);
-      weekAhead.setDate(weekAhead.getDate() + 7);
-      return due >= now && due <= weekAhead;
-    }
+      return isOverdue(task, today);
+    case 'week':
+      return !!task.dueDate && task.dueDate >= today && task.dueDate <= addDays(today, 7);
     case 'none':
       return !task.dueDate;
     default:

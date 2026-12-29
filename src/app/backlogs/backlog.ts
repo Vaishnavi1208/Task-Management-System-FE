@@ -67,7 +67,7 @@ export class BacklogPage {
           backlog.name,
           null,
           backlog,
-          (task) => task.boardIds.includes(backlog.boardId) && !this.store.sprintOf(task),
+          (task) => task.boardIds.includes(backlog.boardId) && this.store.isUnplanned(task),
         ),
       ),
   ]);

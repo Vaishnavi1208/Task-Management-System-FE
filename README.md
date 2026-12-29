@@ -16,7 +16,7 @@ TaskFlow, the frontend of the [Task Management System](https://github.com/Vaishn
 
 You need Node.js 22.22.3+, 24.15+ or 26+, Java 25 and PostgreSQL.
 
-1. Start the backend on port 8080. It must include `POST /auth/login`, the paged `GET /tasks`, `GET /tasks/summary` and `GET /comments?taskId=`:
+1. Start the backend on port 8080. It must include `POST /auth/login`, the paged `GET /tasks`, `GET /tasks/summary`, `GET /comments?taskId=` and `POST /sprints/{id}/complete`:
 
    ```shell
    cd Task-Management-System/src/main/task-management-system
@@ -45,7 +45,9 @@ npm test
 npm run build
 ```
 
-For deployment, forward `/api` to the backend with a reverse proxy and serve `index.html` for unknown paths. To call the backend directly instead, set its URL in `src/environments/environment.production.ts` and add the frontend's origin to the backend's `CORS_ORIGINS` variable.
+For deployment, forward `/api` to the backend with a reverse proxy, without the `/api` prefix, and serve `index.html` for unknown paths. To call the backend directly instead, set its URL in `src/environments/environment.production.ts`.
+
+Either way, set the backend's `CORS_ORIGINS` variable to the frontend's address, such as `https://tasks.example.com`. Browsers also send the address with changes behind a proxy, and the backend refuses unknown ones with 403.
 
 ## Structure
 

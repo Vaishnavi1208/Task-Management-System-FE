@@ -61,7 +61,12 @@ export class PeoplePage {
     }
     await this.run(async () => {
       const user = await firstValueFrom(this.api.update(me.userId, changes));
-      this.auth.setUser(user);
+      if (password) {
+        // The backend ended this session along with all others.
+        await firstValueFrom(this.auth.login(user.username, password));
+      } else {
+        this.auth.setUser(user);
+      }
       this.store.users.update((users) => users.map((u) => (u.userId === user.userId ? user : u)));
       this.toasts.success('Account saved');
     });

@@ -21,7 +21,10 @@ describe('TaskApi', () => {
   it('sends only the filters that are set', () => {
     api.search({ text: ' a&b ', assignee: 'none', status: null, due: 'week' }, 2, 50).subscribe();
     const { params } = http.expectOne((request) => request.url.endsWith('/tasks')).request;
-    expect(params.toString()).toBe('page=2&size=50&archived=true&q=a%26b&assigneeId=none&due=week');
+    expect(params.get('today')).toMatch(/^\d{4}-\d\d-\d\d$/);
+    expect(params.delete('today').toString()).toBe(
+      'page=2&size=50&archived=true&q=a%26b&assigneeId=none&due=week',
+    );
   });
 
   it('collects current tasks from every page', () => {

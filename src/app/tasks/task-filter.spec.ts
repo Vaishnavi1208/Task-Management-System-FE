@@ -1,7 +1,7 @@
 import { NO_FILTER, isFiltering, isOverdue, matches } from './task-filter';
 import { Task } from './task.models';
 
-const now = new Date('2026-06-15T12:00:00');
+const today = '2026-06-15';
 
 function task(changes: Partial<Task> = {}): Task {
   return {
@@ -21,44 +21,46 @@ function task(changes: Partial<Task> = {}): Task {
 describe('task filter', () => {
   it('searches key, title and description without regard to case', () => {
     for (const text of ['#7', 'LOGIN', ' error ']) {
-      expect(matches(task(), { ...NO_FILTER, text }, now)).toBe(true);
+      expect(matches(task(), { ...NO_FILTER, text }, today)).toBe(true);
     }
-    expect(matches(task(), { ...NO_FILTER, text: 'signup' }, now)).toBe(false);
+    expect(matches(task(), { ...NO_FILTER, text: 'signup' }, today)).toBe(false);
     expect(matches(task({ title: null, description: null }), { ...NO_FILTER, text: 'x' })).toBe(
       false,
     );
   });
 
   it('filters by assignee and status', () => {
-    expect(matches(task(), { ...NO_FILTER, assignee: 2 }, now)).toBe(true);
-    expect(matches(task(), { ...NO_FILTER, assignee: 3 }, now)).toBe(false);
-    expect(matches(task(), { ...NO_FILTER, assignee: 'none' }, now)).toBe(false);
-    expect(matches(task({ assigneeIds: [] }), { ...NO_FILTER, assignee: 'none' }, now)).toBe(true);
-    expect(matches(task(), { ...NO_FILTER, status: 'DONE' }, now)).toBe(false);
+    expect(matches(task(), { ...NO_FILTER, assignee: 2 }, today)).toBe(true);
+    expect(matches(task(), { ...NO_FILTER, assignee: 3 }, today)).toBe(false);
+    expect(matches(task(), { ...NO_FILTER, assignee: 'none' }, today)).toBe(false);
+    expect(matches(task({ assigneeIds: [] }), { ...NO_FILTER, assignee: 'none' }, today)).toBe(
+      true,
+    );
+    expect(matches(task(), { ...NO_FILTER, status: 'DONE' }, today)).toBe(false);
   });
 
   it('filters by due date', () => {
-    const yesterday = task({ dueDate: '2026-06-14T23:59:59' });
-    const today = task({ dueDate: '2026-06-15T23:59:59' });
-    const nextMonth = task({ dueDate: '2026-07-15T23:59:59' });
+    const yesterday = task({ dueDate: '2026-06-14' });
+    const dueToday = task({ dueDate: '2026-06-15' });
+    const nextMonth = task({ dueDate: '2026-07-15' });
     const overdue = { ...NO_FILTER, due: 'overdue' as const };
     const week = { ...NO_FILTER, due: 'week' as const };
 
-    expect([yesterday, today, nextMonth].map((t) => matches(t, overdue, now))).toEqual([
+    expect([yesterday, dueToday, nextMonth].map((t) => matches(t, overdue, today))).toEqual([
       true,
       false,
       false,
     ]);
-    expect([yesterday, today, nextMonth].map((t) => matches(t, week, now))).toEqual([
+    expect([yesterday, dueToday, nextMonth].map((t) => matches(t, week, today))).toEqual([
       false,
       true,
       false,
     ]);
-    expect(matches(task(), { ...NO_FILTER, due: 'none' }, now)).toBe(true);
+    expect(matches(task(), { ...NO_FILTER, due: 'none' }, today)).toBe(true);
   });
 
   it('never counts a finished task as overdue', () => {
-    expect(isOverdue(task({ dueDate: '2026-06-14T23:59:59', status: 'DONE' }), now)).toBe(false);
+    expect(isOverdue(task({ dueDate: '2026-06-14', status: 'DONE' }), today)).toBe(false);
   });
 
   it('ignores blank text when deciding whether a filter is set', () => {

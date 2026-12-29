@@ -44,6 +44,13 @@ export class Comments implements OnInit {
     return action?.kind === kind && action.commentId === comment.commentId;
   }
 
+  /** The backend keeps a comment that someone else has replied to. */
+  protected canDelete(comment: Comment): boolean {
+    const onlyMine = (c: Comment): boolean =>
+      c.authorId === comment.authorId && c.replies.every(onlyMine);
+    return onlyMine(comment);
+  }
+
   protected start(kind: Action['kind'], comment: Comment): void {
     this.action.set({ kind, commentId: comment.commentId });
   }

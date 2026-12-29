@@ -1,6 +1,7 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { Injectable, inject } from '@angular/core';
 
+import { addDays, isoDate } from '../common/dates';
 import { Dialogs } from '../common/dialogs';
 import { Toasts } from '../common/toasts';
 import { Store } from '../workspace/store';
@@ -8,11 +9,6 @@ import { SprintDialog } from './sprint-dialog';
 import { Sprint } from './sprint.models';
 
 const DEFAULT_SPRINT_DAYS = 14;
-
-function isoDate(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
 
 /** Sprint changes that the backlog and the board both offer. */
 @Injectable({ providedIn: 'root' })
@@ -34,20 +30,20 @@ export class SprintActions {
 
   /** Fills in missing dates: starts today and lasts two weeks. */
   async start(sprint: Sprint): Promise<void> {
-    const { sprintId, ...input } = sprint;
     const startDate = sprint.startDate ?? isoDate(new Date());
-    let endDate = sprint.endDate;
-    if (!endDate) {
-      const end = new Date(`${startDate}T00:00:00`);
-      end.setDate(end.getDate() + DEFAULT_SPRINT_DAYS);
-      endDate = isoDate(end);
-    }
+    const dates = {
+      ...(!sprint.startDate && { startDate }),
+      ...(!sprint.endDate && { endDate: addDays(startDate, DEFAULT_SPRINT_DAYS) }),
+    };
     await this.attempt(`${sprint.name} started`, () =>
-      this.store.updateSprint(sprintId, { ...input, startDate, endDate, status: 'ACTIVE' }),
+      this.store.startSprint(sprint.sprintId, dates),
     );
   }
 
   async complete(sprint: Sprint): Promise<void> {
+    if (!(await this.reloadTasks())) {
+      return;
+    }
     const open = this.store.tasksIn(sprint.sprintId).filter((task) => task.status !== 'DONE');
     const others = this.store.openSprints().filter((s) => s.sprintId !== sprint.sprintId);
     const answer = await this.dialogs.prompt({
@@ -68,17 +64,19 @@ export class SprintActions {
       return;
     }
     const target = answer === '' || answer === 'backlog' ? null : Number(answer);
-    await this.attempt(`${sprint.name} completed`, () => this.store.completeSprint(sprint, target));
-  }
-
-  async reopen(sprint: Sprint): Promise<void> {
-    const { sprintId, ...input } = sprint;
-    await this.attempt(`${sprint.name} reopened`, () =>
-      this.store.updateSprint(sprintId, { ...input, status: 'ACTIVE' }),
+    await this.attempt(`${sprint.name} completed`, () =>
+      this.store.completeSprint(sprint.sprintId, target),
     );
   }
 
+  async reopen(sprint: Sprint): Promise<void> {
+    await this.attempt(`${sprint.name} reopened`, () => this.store.reopenSprint(sprint.sprintId));
+  }
+
   async remove(sprint: Sprint): Promise<void> {
+    if (!(await this.reloadTasks())) {
+      return;
+    }
     const count = this.store.tasksIn(sprint.sprintId).length;
     const answer = await this.dialogs.prompt({
       title: `Delete ${sprint.name}?`,
@@ -90,6 +88,17 @@ export class SprintActions {
     });
     if (answer !== undefined) {
       await this.attempt(`${sprint.name} deleted`, () => this.store.deleteSprint(sprint.sprintId));
+    }
+  }
+
+  /** The questions below name how many tasks there are, so count those of colleagues as well. */
+  private async reloadTasks(): Promise<boolean> {
+    try {
+      await this.store.reloadTasks();
+      return true;
+    } catch (error) {
+      this.toasts.error(error);
+      return false;
     }
   }
 
