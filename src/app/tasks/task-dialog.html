@@ -126,7 +126,19 @@
           </div>
           <div class="col-6">
             <label class="form-label" for="task-due">Due date</label>
-            <input id="task-due" type="date" class="form-control" formControlName="dueDate" />
+            <input
+              id="task-due"
+              type="date"
+              class="form-control"
+              formControlName="dueDate"
+              [class.is-invalid]="form.controls.dueDate.invalid"
+              aria-describedby="task-due-error"
+            />
+            <div class="invalid-feedback" id="task-due-error">
+              @if (form.controls.dueDate.invalid) {
+                Enter a complete date that exists.
+              }
+            </div>
           </div>
         </div>
         @if (task) {

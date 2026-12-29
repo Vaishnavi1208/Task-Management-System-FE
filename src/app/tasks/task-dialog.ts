@@ -5,7 +5,9 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 
 import { Comments } from '../comments/comments';
 import { MAX_TEXT } from '../common/limits';
+import { mergeList } from '../common/merge';
 import { Toasts } from '../common/toasts';
+import { UnreadableInput } from '../common/unreadable-input';
 import { notBlank } from '../common/validators';
 import { Store } from '../workspace/store';
 import { LabelsField } from './labels-field';
@@ -29,7 +31,7 @@ export interface TaskDialogData {
 
 @Component({
   selector: 'app-task-dialog',
-  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, Comments, LabelsField],
+  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, Comments, LabelsField, UnreadableInput],
   templateUrl: './task-dialog.html',
   host: { '(document:keydown.escape)': 'close()' },
 })
@@ -116,7 +118,7 @@ export class TaskDialog {
     this.saving.set(true);
     try {
       if (this.task) {
-        await this.store.updateTask(this.task.taskId, this.changesOf(all));
+        await this.store.updateTask(this.task.taskId, await this.changesTo(this.task, all));
         this.toasts.success(`Task #${this.task.taskId} saved`);
       } else {
         const created = await this.store.createTask(all);
@@ -151,6 +153,21 @@ export class TaskDialog {
 
   protected discard(): void {
     this.ref.close();
+  }
+
+  /** Labels and assignees are sent as whole lists, so the edits are applied to the latest ones. */
+  private async changesTo(task: Task, all: TaskInput): Promise<Partial<TaskInput>> {
+    const changes = this.changesOf(all);
+    if (changes.labels || changes.assigneeIds) {
+      const latest = await this.store.latestTask(task.taskId);
+      if (changes.labels) {
+        changes.labels = mergeList(task.labels, changes.labels, latest.labels);
+      }
+      if (changes.assigneeIds) {
+        changes.assigneeIds = mergeList(task.assigneeIds, changes.assigneeIds, latest.assigneeIds);
+      }
+    }
+    return changes;
   }
 
   /** Only the edited fields, so that a colleague's change to another field survives. */

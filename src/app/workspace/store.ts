@@ -116,10 +116,12 @@ export class Store {
 
   /** Also finds the tasks that `tasks` leaves out. */
   async findTask(id: number): Promise<Task> {
-    return (
-      this.tasks().find((task) => task.taskId === id) ??
-      (await firstValueFrom(this.taskApi.get(id)))
-    );
+    return this.tasks().find((task) => task.taskId === id) ?? (await this.latestTask(id));
+  }
+
+  /** Asks the backend, as a colleague may have changed the task meanwhile. */
+  latestTask(id: number): Promise<Task> {
+    return firstValueFrom(this.taskApi.get(id));
   }
 
   /** Asks the backend, as a colleague may have added tasks meanwhile. */
