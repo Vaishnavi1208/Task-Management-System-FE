@@ -27,6 +27,10 @@ const task = (taskId: number, status: Task['status'], boardIds: number[]): Task 
   boardIds,
   createdAt: '2026-06-01T09:00:00',
   dueDate: null,
+  type: 'TASK',
+  priority: 'MEDIUM',
+  storyPoints: null,
+  labels: [],
 });
 
 describe('Store', () => {

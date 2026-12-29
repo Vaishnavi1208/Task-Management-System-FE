@@ -6,8 +6,12 @@ import { RouterLink } from '@angular/router';
 import { Toasts } from '../common/toasts';
 import { DueDate } from '../tasks/due-date';
 import { FilterBar } from '../tasks/filter-bar';
+import { Labels } from '../tasks/labels';
+import { PriorityIcon } from '../tasks/priority-icon';
 import { NO_FILTER, matches } from '../tasks/task-filter';
-import { STATUSES, Task, TaskStatus } from '../tasks/task.models';
+import { StoryPoints } from '../tasks/story-points';
+import { STATUSES, Task, TaskStatus, totalPoints } from '../tasks/task.models';
+import { TypeIcon } from '../tasks/type-icon';
 import { Avatars } from '../users/avatars';
 import { Store } from '../workspace/store';
 import { SprintActions } from './sprint-actions';
@@ -23,6 +27,10 @@ import { SprintActions } from './sprint-actions';
     Avatars,
     DueDate,
     FilterBar,
+    Labels,
+    PriorityIcon,
+    StoryPoints,
+    TypeIcon,
   ],
   templateUrl: './board.html',
   styleUrl: './board.scss',
@@ -46,10 +54,10 @@ export class BoardPage {
     const tasks = sprint
       ? this.store.tasksIn(sprint.sprintId).filter((task) => matches(task, this.filter()))
       : [];
-    return STATUSES.map((status) => ({
-      ...status,
-      tasks: tasks.filter((task) => task.status === status.value),
-    }));
+    return STATUSES.map((status) => {
+      const inColumn = tasks.filter((task) => task.status === status.value);
+      return { ...status, tasks: inColumn, points: totalPoints(inColumn) };
+    });
   });
 
   protected select(id: string): void {

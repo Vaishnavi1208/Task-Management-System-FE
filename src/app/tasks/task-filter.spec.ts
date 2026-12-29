@@ -14,6 +14,10 @@ function task(changes: Partial<Task> = {}): Task {
     boardIds: [1],
     createdAt: '2026-06-01T09:00:00',
     dueDate: null,
+    type: 'TASK',
+    priority: 'MEDIUM',
+    storyPoints: null,
+    labels: [],
     ...changes,
   };
 }
@@ -37,6 +41,20 @@ describe('task filter', () => {
       true,
     );
     expect(matches(task(), { ...NO_FILTER, status: 'DONE' }, today)).toBe(false);
+  });
+
+  it('filters by type, priority and label', () => {
+    const bug = task({ type: 'BUG', priority: 'HIGH', labels: ['ui', 'api'] });
+    for (const filter of [
+      { type: 'BUG' as const },
+      { priority: 'HIGH' as const },
+      { label: 'api' },
+    ]) {
+      expect(isFiltering({ ...NO_FILTER, ...filter })).toBe(true);
+      expect(matches(bug, { ...NO_FILTER, ...filter }, today)).toBe(true);
+      expect(matches(task(), { ...NO_FILTER, ...filter }, today)).toBe(false);
+    }
+    expect(matches(bug, { ...NO_FILTER, label: 'ap' }, today)).toBe(false);
   });
 
   it('filters by due date', () => {

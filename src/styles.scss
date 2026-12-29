@@ -1,6 +1,8 @@
 :root,
 [data-bs-theme='light'] {
   --app-accent: #0c66e4;
+  --app-urgent: #c9372c;
+  --app-calm: #1f845a;
   --app-sidebar: #f7f8f9;
   --app-column: #f1f2f4;
   --app-card: #ffffff;
@@ -10,6 +12,8 @@
   --bs-body-bg: #1d2125;
   --bs-body-bg-rgb: 29, 33, 37;
   --app-accent: #579dff;
+  --app-urgent: #f87168;
+  --app-calm: #4bce97;
   --app-sidebar: #161a1d;
   --app-column: #161a1d;
   --app-card: #22272b;
@@ -68,6 +72,31 @@ body {
 .status-done {
   background: var(--bs-success-bg-subtle);
   color: var(--bs-success-text-emphasis);
+}
+
+/* Icons need a contrast of 3:1 with the background in both themes. */
+.type-task {
+  color: var(--app-accent);
+}
+.type-story,
+.priority-low {
+  color: var(--app-calm);
+}
+.type-bug,
+.priority-high {
+  color: var(--app-urgent);
+}
+.priority-medium {
+  color: var(--bs-secondary-color);
+}
+
+.task-label {
+  padding: 0 0.375rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.25rem;
+  background: var(--app-column);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
 }
 
 /* The dialogs use Bootstrap's modal parts, whose variables normally come from `.modal`. */

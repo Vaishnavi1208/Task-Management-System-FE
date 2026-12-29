@@ -1,4 +1,6 @@
 export type TaskStatus = 'NEW' | 'OPEN' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
+export type TaskType = 'TASK' | 'STORY' | 'BUG';
+export type TaskPriority = 'HIGHEST' | 'HIGH' | 'MEDIUM' | 'LOW' | 'LOWEST';
 
 export interface Task {
   taskId: number;
@@ -12,11 +14,24 @@ export interface Task {
   createdAt: string;
   /** A day as YYYY-MM-DD. */
   dueDate: string | null;
+  type: TaskType;
+  priority: TaskPriority;
+  storyPoints: number | null;
+  labels: string[];
 }
 
 export type TaskInput = Pick<
   Task,
-  'title' | 'description' | 'status' | 'assigneeIds' | 'boardIds' | 'dueDate'
+  | 'title'
+  | 'description'
+  | 'status'
+  | 'assigneeIds'
+  | 'boardIds'
+  | 'dueDate'
+  | 'type'
+  | 'priority'
+  | 'storyPoints'
+  | 'labels'
 >;
 
 /** One page of a longer list. */
@@ -49,5 +64,35 @@ export const STATUSES: readonly StatusInfo[] = [
   { value: 'DONE', label: 'Done', css: 'done' },
 ];
 
-/** Limit of the backend. */
+/** `icon` is a Bootstrap icon, and `css` the suffix of a class in styles.scss. */
+interface IconInfo<T> {
+  value: T;
+  label: string;
+  icon: string;
+  css: string;
+}
+
+export const TYPES: readonly IconInfo<TaskType>[] = [
+  { value: 'TASK', label: 'Task', icon: 'bi-check-square-fill', css: 'task' },
+  { value: 'STORY', label: 'Story', icon: 'bi-bookmark-fill', css: 'story' },
+  { value: 'BUG', label: 'Bug', icon: 'bi-bug-fill', css: 'bug' },
+];
+
+/** The most urgent one first. */
+export const PRIORITIES: readonly IconInfo<TaskPriority>[] = [
+  { value: 'HIGHEST', label: 'Highest', icon: 'bi-chevron-double-up', css: 'high' },
+  { value: 'HIGH', label: 'High', icon: 'bi-chevron-up', css: 'high' },
+  { value: 'MEDIUM', label: 'Medium', icon: 'bi-dash-lg', css: 'medium' },
+  { value: 'LOW', label: 'Low', icon: 'bi-chevron-down', css: 'low' },
+  { value: 'LOWEST', label: 'Lowest', icon: 'bi-chevron-double-down', css: 'low' },
+];
+
+export function totalPoints(tasks: readonly Task[]): number {
+  return tasks.reduce((sum, task) => sum + (task.storyPoints ?? 0), 0);
+}
+
+/** Limits of the backend. */
 export const MAX_DESCRIPTION = 10_000;
+export const MAX_STORY_POINTS = 100;
+export const MAX_LABELS = 20;
+export const MAX_LABEL = 50;

@@ -10,9 +10,13 @@ import { SprintActions } from '../sprints/sprint-actions';
 import { Sprint } from '../sprints/sprint.models';
 import { DueDate } from '../tasks/due-date';
 import { FilterBar } from '../tasks/filter-bar';
+import { Labels } from '../tasks/labels';
+import { PriorityIcon } from '../tasks/priority-icon';
 import { StatusBadge } from '../tasks/status-badge';
+import { StoryPoints } from '../tasks/story-points';
 import { NO_FILTER, isFiltering, matches } from '../tasks/task-filter';
-import { Task } from '../tasks/task.models';
+import { Task, totalPoints } from '../tasks/task.models';
+import { TypeIcon } from '../tasks/type-icon';
 import { Avatars } from '../users/avatars';
 import { Store } from '../workspace/store';
 import { Backlog } from './backlog.models';
@@ -24,6 +28,7 @@ interface Section {
   backlog: Backlog | null;
   tasks: Task[];
   total: number;
+  points: number;
 }
 
 @Component({
@@ -37,7 +42,11 @@ interface Section {
     Avatars,
     DueDate,
     FilterBar,
+    Labels,
+    PriorityIcon,
     StatusBadge,
+    StoryPoints,
+    TypeIcon,
   ],
   templateUrl: './backlog.html',
   styleUrl: './backlog.scss',
@@ -107,6 +116,10 @@ export class BacklogPage {
         assigneeIds: [],
         boardIds,
         dueDate: null,
+        type: 'TASK',
+        priority: 'MEDIUM',
+        storyPoints: null,
+        labels: [],
       });
       field.value = '';
     } catch (error) {
@@ -184,6 +197,6 @@ export class BacklogPage {
   ): Section {
     const all = this.store.tasks().filter(contains);
     const tasks = all.filter((task) => matches(task, this.filter()));
-    return { key, name, sprint, backlog, tasks, total: all.length };
+    return { key, name, sprint, backlog, tasks, total: all.length, points: totalPoints(all) };
   }
 }

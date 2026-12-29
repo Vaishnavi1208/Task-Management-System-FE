@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { TaskApi } from './task-api';
+import { NO_FILTER } from './task-filter';
 import { Task } from './task.models';
 
 describe('TaskApi', () => {
@@ -19,11 +20,13 @@ describe('TaskApi', () => {
   afterEach(() => http.verify());
 
   it('sends only the filters that are set', () => {
-    api.search({ text: ' a&b ', assignee: 'none', status: null, due: 'week' }, 2, 50).subscribe();
+    api
+      .search({ ...NO_FILTER, text: ' a&b ', assignee: 'none', due: 'week', label: 'ui' }, 2, 50)
+      .subscribe();
     const { params } = http.expectOne((request) => request.url.endsWith('/tasks')).request;
     expect(params.get('today')).toMatch(/^\d{4}-\d\d-\d\d$/);
     expect(params.delete('today').toString()).toBe(
-      'page=2&size=50&archived=true&q=a%26b&assigneeId=none&due=week',
+      'page=2&size=50&archived=true&q=a%26b&assigneeId=none&label=ui&due=week',
     );
   });
 

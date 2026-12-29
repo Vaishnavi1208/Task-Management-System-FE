@@ -4,14 +4,16 @@ import { RouterLink } from '@angular/router';
 
 import { Auth } from '../auth/auth';
 import { DueDate } from '../tasks/due-date';
+import { PriorityIcon } from '../tasks/priority-icon';
 import { StatusBadge } from '../tasks/status-badge';
 import { NO_FILTER, isOverdue, matches } from '../tasks/task-filter';
-import { STATUSES } from '../tasks/task.models';
+import { PRIORITIES, STATUSES, Task } from '../tasks/task.models';
+import { TypeIcon } from '../tasks/type-icon';
 import { Store } from '../workspace/store';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, RouterLink, DueDate, StatusBadge],
+  imports: [DatePipe, RouterLink, DueDate, PriorityIcon, StatusBadge, TypeIcon],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
@@ -19,16 +21,15 @@ export class Dashboard {
   protected readonly store = inject(Store);
   protected readonly auth = inject(Auth);
 
-  /** The user's unfinished tasks, soonest due date first and undated ones last. */
+  /** The user's unfinished tasks by due date, undated ones last, and then by priority. */
   protected readonly mine = computed(() => {
     const userId = this.auth.user()?.userId ?? 0;
-    const due = (date: string | null) => (date ? new Date(date).getTime() : Infinity);
+    const order = (task: Task) =>
+      (task.dueDate ?? '9999') + PRIORITIES.findIndex((p) => p.value === task.priority);
     return this.store
       .tasks()
       .filter((task) => task.status !== 'DONE' && task.assigneeIds.includes(userId))
-      .sort((a, b) =>
-        due(a.dueDate) < due(b.dueDate) ? -1 : due(a.dueDate) > due(b.dueDate) ? 1 : 0,
-      );
+      .sort((a, b) => order(a).localeCompare(order(b)));
   });
 
   protected readonly tiles = computed(() => {

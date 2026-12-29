@@ -34,6 +34,12 @@ export class Store {
   readonly tasks = signal<Task[]>([]);
   /** Counts all tasks, including those that `tasks` leaves out. */
   readonly summary = signal(NO_TASKS);
+  /** Labels that were in use when the workspace was loaded. */
+  private readonly loadedLabels = signal<string[]>([]);
+  /** For suggestions and filters, in alphabetical order. */
+  readonly labels = computed(() =>
+    [...new Set([...this.loadedLabels(), ...this.tasks().flatMap((task) => task.labels)])].sort(),
+  );
   /** Goes up with every change to a task, for pages that show their own selection of tasks. */
   readonly taskChanges = signal(0);
   readonly state = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -70,6 +76,7 @@ export class Store {
           sprints: this.sprintApi.all(),
           tasks: this.taskApi.current(),
           summary: this.taskApi.summary(),
+          labels: this.taskApi.labels(),
         }),
       );
       this.users.set(data.users);
@@ -77,6 +84,7 @@ export class Store {
       this.sprints.set(data.sprints.sort((a, b) => a.sprintId - b.sprintId));
       this.setTasks(data.tasks);
       this.summary.set(data.summary);
+      this.loadedLabels.set(data.labels);
       this.state.set('ready');
     } catch (error) {
       this.loadError.set(errorMessage(error));
@@ -90,6 +98,7 @@ export class Store {
     this.sprints.set([]);
     this.tasks.set([]);
     this.summary.set(NO_TASKS);
+    this.loadedLabels.set([]);
     this.state.set('idle');
   }
 

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
+import { DataList } from '../common/data-list';
 import { isoDate } from '../common/dates';
 import { NO_FILTER, TaskFilter } from './task-filter';
 import { Task, TaskInput, TaskPage, TaskSummary } from './task.models';
@@ -24,6 +25,9 @@ export class TaskApi {
       ...(filter.text.trim() && { q: filter.text.trim() }),
       ...(filter.assignee !== null && { assigneeId: filter.assignee }),
       ...(filter.status && { status: filter.status }),
+      ...(filter.type && { type: filter.type }),
+      ...(filter.priority && { priority: filter.priority }),
+      ...(filter.label && { label: filter.label }),
       ...(filter.due && { due: filter.due, today: isoDate(new Date()) }),
     };
     return this.http.get<TaskPage>(this.url, { params });
@@ -45,6 +49,12 @@ export class TaskApi {
   }
   get(id: number): Observable<Task> {
     return this.http.get<Task>(`${this.url}/${id}`);
+  }
+  /** Every label in use. */
+  labels(): Observable<string[]> {
+    return this.http
+      .get<DataList<string>>(`${this.url}/labels`)
+      .pipe(map((response) => response.data));
   }
   summary(): Observable<TaskSummary> {
     return this.http.get<TaskSummary>(`${this.url}/summary`);

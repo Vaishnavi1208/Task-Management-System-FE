@@ -30,15 +30,59 @@
         <div class="form-text text-end" id="task-description-count">
           {{ form.controls.description.value.length | number }} / {{ maxDescription | number }}
         </div>
+        <app-labels-field
+          class="d-block mt-3"
+          [labels]="form.controls.labels.value"
+          (labelsChange)="setLabels($event)"
+          (typing)="form.controls.labels.markAsDirty()"
+          [suggestions]="store.labels()"
+        />
       </div>
       <div class="col-md-5">
-        <div class="mb-3">
-          <label class="form-label" for="task-status">Status</label>
-          <select id="task-status" class="form-select" formControlName="status">
-            @for (status of statuses; track status.value) {
-              <option [value]="status.value">{{ status.label }}</option>
-            }
-          </select>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label" for="task-status">Status</label>
+            <select id="task-status" class="form-select" formControlName="status">
+              @for (status of statuses; track status.value) {
+                <option [value]="status.value">{{ status.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label" for="task-type">Type</label>
+            <select id="task-type" class="form-select" formControlName="type">
+              @for (type of types; track type.value) {
+                <option [value]="type.value">{{ type.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label" for="task-priority">Priority</label>
+            <select id="task-priority" class="form-select" formControlName="priority">
+              @for (priority of priorities; track priority.value) {
+                <option [value]="priority.value">{{ priority.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label" for="task-points">Story points</label>
+            <input
+              id="task-points"
+              type="number"
+              class="form-control"
+              formControlName="storyPoints"
+              min="0"
+              step="1"
+              [max]="maxPoints"
+              [class.is-invalid]="form.controls.storyPoints.invalid"
+              aria-describedby="task-points-error"
+            />
+            <div class="invalid-feedback" id="task-points-error">
+              @if (form.controls.storyPoints.invalid) {
+                Use a whole number from 0 to {{ maxPoints }}.
+              }
+            </div>
+          </div>
         </div>
         <fieldset class="mb-3">
           <legend class="form-label fs-6">Assignees</legend>
