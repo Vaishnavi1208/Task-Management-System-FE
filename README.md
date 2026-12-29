@@ -49,6 +49,18 @@ For deployment, forward `/api` to the backend with a reverse proxy and serve `in
 
 ## Structure
 
-- `src/app/core`: API client, session, shared state and filtering
-- `src/app/shared`: dialogs and small components used by several pages
-- `src/app/features`: one component per page
+`src/app` has a folder per domain, like the backend. Each holds its own models, API client, pages and components:
+
+- `auth`: session, sign-in page and route guards
+- `users`: people page and avatars
+- `backlogs`: backlog page
+- `sprints`: board, and the actions on a sprint
+- `tasks`: task list, task dialog and filters
+- `comments`: comment threads on a task
+
+The other folders connect them:
+
+- `workspace`: `Store`, the shared copy of the data that the pages show and change
+- `dashboard`: overview of all domains
+- `layout`: header and navigation around every page after signing in
+- `common`: helpers that know nothing about the domains

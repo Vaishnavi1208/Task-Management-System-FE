@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { App } from './app';
-import { Toasts } from './core/toasts';
+import { Toasts } from './common/toasts';
 
 describe('App', () => {
   it('shows toasts and dismisses them', async () => {

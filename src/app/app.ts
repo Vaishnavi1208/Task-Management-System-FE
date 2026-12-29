@@ -1,8 +1,8 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
-import { Theme } from './core/theme';
-import { Toasts } from './core/toasts';
+import { Theme } from './common/theme';
+import { Toasts } from './common/toasts';
 
 @Component({
   selector: 'app-root',
