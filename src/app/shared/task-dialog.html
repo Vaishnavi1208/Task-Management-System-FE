@@ -1,0 +1,135 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <div class="modal-header">
+    <h2 class="modal-title fs-5" id="task-title">
+      {{ task ? 'Task #' + task.taskId : 'Create task' }}
+    </h2>
+    <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button>
+  </div>
+  <div class="modal-body">
+    <div class="row g-4">
+      <div class="col-md-7">
+        <div class="mb-3">
+          <label class="form-label" for="task-name">Title</label>
+          <input
+            id="task-name"
+            class="form-control"
+            formControlName="title"
+            cdkFocusInitial
+            [maxLength]="maxLength"
+          />
+        </div>
+        <label class="form-label" for="task-description">Description</label>
+        <textarea
+          id="task-description"
+          class="form-control"
+          rows="5"
+          formControlName="description"
+          aria-describedby="task-description-count"
+          [maxLength]="maxDescription"
+        ></textarea>
+        <div class="form-text text-end" id="task-description-count">
+          {{ form.controls.description.value.length | number }} / {{ maxDescription | number }}
+        </div>
+      </div>
+      <div class="col-md-5">
+        <div class="mb-3">
+          <label class="form-label" for="task-status">Status</label>
+          <select id="task-status" class="form-select" formControlName="status">
+            @for (status of statuses; track status.value) {
+              <option [value]="status.value">{{ status.label }}</option>
+            }
+          </select>
+        </div>
+        <fieldset class="mb-3">
+          <legend class="form-label fs-6">Assignees</legend>
+          <div class="border rounded p-2 overflow-auto" style="max-height: 9rem">
+            @for (user of store.users(); track user.userId) {
+              <div class="form-check">
+                <input
+                  type="checkbox"
+                  class="form-check-input"
+                  [id]="'assignee-' + user.userId"
+                  [checked]="form.controls.assigneeIds.value.includes(user.userId)"
+                  (change)="toggleAssignee(user.userId)"
+                />
+                <label class="form-check-label" [for]="'assignee-' + user.userId">
+                  {{ user.username }}
+                </label>
+              </div>
+            }
+          </div>
+        </fieldset>
+        <div class="row g-3">
+          <div class="col-6">
+            <label class="form-label" for="task-sprint">Sprint</label>
+            <select id="task-sprint" class="form-select" formControlName="sprintId">
+              <option [ngValue]="0">None</option>
+              @for (sprint of sprints(); track sprint.sprintId) {
+                <option [ngValue]="sprint.sprintId">{{ sprint.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label" for="task-backlog">Backlog</label>
+            <select id="task-backlog" class="form-select" formControlName="backlogId">
+              @if (form.controls.backlogId.value === 0) {
+                <option [ngValue]="0">None</option>
+              }
+              @for (backlog of store.backlogs(); track backlog.boardId) {
+                <option [ngValue]="backlog.boardId">{{ backlog.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label" for="task-due">Due date</label>
+            <input id="task-due" type="date" class="form-control" formControlName="dueDate" />
+          </div>
+        </div>
+        @if (task) {
+          <p class="small text-body-secondary mt-3 mb-0">
+            Created by {{ store.userName(task.creatorId) }} on
+            {{ task.createdAt | date: 'd MMM y, HH:mm' }}
+          </p>
+        }
+      </div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    @switch (asking()) {
+      @case ('delete') {
+        <span class="me-auto" role="alert">Delete this task and its comments for good?</span>
+        <button type="button" class="btn btn-link" (click)="asking.set(null)">Keep</button>
+        <button type="button" class="btn btn-danger" [disabled]="saving()" (click)="remove(task!)">
+          Delete task
+        </button>
+      }
+      @case ('discard') {
+        <span class="me-auto" role="alert">You have unsaved changes.</span>
+        <button type="button" class="btn btn-link" (click)="asking.set(null)">Keep editing</button>
+        <button type="button" class="btn btn-danger" (click)="discard()">Discard</button>
+      }
+      @default {
+        @if (task) {
+          <button
+            type="button"
+            class="btn btn-outline-danger me-auto"
+            (click)="asking.set('delete')"
+          >
+            <i class="bi bi-trash" aria-hidden="true"></i> Delete
+          </button>
+        }
+        <button type="button" class="btn btn-link" (click)="close()">Cancel</button>
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="form.invalid || saving() || (task && !form.dirty)"
+        >
+          {{ task ? 'Save' : 'Create' }}
+        </button>
+      }
+    }
+  </div>
+</form>
+@if (task) {
+  <app-comments class="d-block border-top p-3" [taskId]="task.taskId" />
+}

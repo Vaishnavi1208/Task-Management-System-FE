@@ -1,0 +1,158 @@
+<div class="page">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h1 class="fs-4 me-auto mb-0">Backlog</h1>
+    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="createBacklog()">
+      Create backlog
+    </button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="dialogs.sprint(null)">
+      Create sprint
+    </button>
+  </div>
+  <app-filter-bar [(filter)]="filter" />
+
+  @if (sections().length === 0) {
+    <p>Start by creating a backlog. It holds the tasks you have not planned yet.</p>
+  }
+  <div cdkDropListGroup>
+    @for (section of sections(); track section.key) {
+      <section class="rounded p-2 mb-3" [attr.aria-label]="section.name">
+        <div class="d-flex flex-wrap align-items-center gap-2 px-1 mb-2">
+          <h2 class="fs-6 mb-0">{{ section.name }}</h2>
+          @if (section.sprint; as sprint) {
+            @if (sprint.status === 'ACTIVE') {
+              <span class="status status-progress">Active</span>
+            }
+            @if (sprint.startDate || sprint.endDate) {
+              <span class="small text-body-secondary">
+                {{ sprint.startDate | date: 'd MMM' }} – {{ sprint.endDate | date: 'd MMM' }}
+              </span>
+            }
+          }
+          <span class="small text-body-secondary me-auto">
+            {{ filtering() ? section.tasks.length + ' of ' + section.total : section.total }}
+            {{ section.total === 1 ? 'task' : 'tasks' }}
+          </span>
+          @if (section.sprint; as sprint) {
+            @if (sprint.status === 'PLANNED') {
+              <button
+                type="button"
+                class="btn btn-sm btn-primary"
+                [disabled]="section.total === 0"
+                (click)="actions.start(sprint)"
+              >
+                Start sprint
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                (click)="actions.complete(sprint)"
+              >
+                Complete sprint
+              </button>
+            }
+            <button
+              type="button"
+              class="btn btn-sm"
+              [attr.aria-label]="'Edit ' + sprint.name"
+              (click)="dialogs.sprint(sprint)"
+            >
+              <i class="bi bi-pencil" aria-hidden="true"></i>
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm"
+              [attr.aria-label]="'Delete ' + sprint.name"
+              (click)="actions.remove(sprint)"
+            >
+              <i class="bi bi-trash" aria-hidden="true"></i>
+            </button>
+          }
+          @if (section.backlog; as backlog) {
+            <button
+              type="button"
+              class="btn btn-sm"
+              [attr.aria-label]="'Rename ' + backlog.name"
+              (click)="renameBacklog(backlog)"
+            >
+              <i class="bi bi-pencil" aria-hidden="true"></i>
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm"
+              [attr.aria-label]="'Delete ' + backlog.name"
+              (click)="deleteBacklog(backlog)"
+            >
+              <i class="bi bi-trash" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+        @if (section.sprint?.goal; as goal) {
+          <p class="small px-1 mb-2">{{ goal }}</p>
+        }
+        <div
+          class="list rounded"
+          cdkDropList
+          cdkDropListSortingDisabled
+          [cdkDropListData]="section"
+          (cdkDropListDropped)="drop($event)"
+        >
+          @for (task of section.tasks; track task.taskId) {
+            <a
+              class="row-item"
+              cdkDrag
+              [cdkDragData]="task"
+              [routerLink]="[]"
+              [queryParams]="{ task: task.taskId }"
+              queryParamsHandling="merge"
+              draggable="false"
+            >
+              <span class="task-key">#{{ task.taskId }}</span>
+              <span class="title" [class.text-decoration-line-through]="task.status === 'DONE'">
+                {{ task.title || 'Untitled task' }}
+              </span>
+              <app-due-date [task]="task" />
+              <app-status-badge [status]="task.status" />
+              <app-avatars [userIds]="task.assigneeIds" />
+            </a>
+          } @empty {
+            <p class="small text-body-secondary text-center m-0 p-3">
+              {{
+                section.total ? 'No tasks match the filters.' : 'Drag tasks here, or add one below.'
+              }}
+            </p>
+          }
+        </div>
+        <form class="mt-2" (submit)="quickAdd($event, section, newTitle)">
+          <input
+            #newTitle
+            class="form-control form-control-sm"
+            placeholder="Add a task and press Enter"
+            [attr.aria-label]="'Add a task to ' + section.name"
+            [maxLength]="maxLength"
+          />
+        </form>
+      </section>
+    }
+  </div>
+
+  @if (completed().length) {
+    <details>
+      <summary class="mb-2">Completed sprints ({{ completed().length }})</summary>
+      <ul class="list-group">
+        @for (sprint of completed(); track sprint.sprintId) {
+          <li class="list-group-item d-flex align-items-center gap-3">
+            <span class="me-auto">{{ sprint.name }}</span>
+            <span class="small text-body-secondary">
+              {{ store.summary().byBoard[sprint.sprintId] ?? 0 }}
+              {{ store.summary().byBoard[sprint.sprintId] === 1 ? 'task' : 'tasks' }}
+            </span>
+            <button type="button" class="btn btn-sm btn-link" (click)="actions.reopen(sprint)">
+              Reopen
+            </button>
+          </li>
+        }
+      </ul>
+    </details>
+  }
+</div>

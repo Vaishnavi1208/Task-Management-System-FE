@@ -1,0 +1,70 @@
+import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { NO_FILTER, matches } from '../core/filter';
+import { STATUSES, Task, TaskStatus } from '../core/models';
+import { Store } from '../core/store';
+import { Toasts } from '../core/toasts';
+import { Avatars } from '../shared/avatars';
+import { DueDate } from '../shared/due-date';
+import { FilterBar } from '../shared/filter-bar';
+import { SprintActions } from './sprint-actions';
+
+@Component({
+  selector: 'app-board-page',
+  imports: [
+    CdkDrag,
+    CdkDropList,
+    CdkDropListGroup,
+    DatePipe,
+    RouterLink,
+    Avatars,
+    DueDate,
+    FilterBar,
+  ],
+  templateUrl: './board.html',
+  styleUrl: './board.scss',
+})
+export class BoardPage {
+  protected readonly store = inject(Store);
+  protected readonly actions = inject(SprintActions);
+  private readonly toasts = inject(Toasts);
+  protected readonly filter = signal(NO_FILTER);
+
+  protected readonly active = computed(() =>
+    this.store.sprints().filter((sprint) => sprint.status === 'ACTIVE'),
+  );
+  private readonly selectedId = signal<number | null>(null);
+  protected readonly sprint = computed(
+    () => this.active().find((s) => s.sprintId === this.selectedId()) ?? this.active()[0] ?? null,
+  );
+
+  protected readonly columns = computed(() => {
+    const sprint = this.sprint();
+    const tasks = sprint
+      ? this.store.tasksIn(sprint.sprintId).filter((task) => matches(task, this.filter()))
+      : [];
+    return STATUSES.map((status) => ({
+      ...status,
+      tasks: tasks.filter((task) => task.status === status.value),
+    }));
+  });
+
+  protected select(id: string): void {
+    this.selectedId.set(Number(id));
+  }
+
+  protected async drop(event: CdkDragDrop<TaskStatus, TaskStatus, Task>): Promise<void> {
+    const status = event.container.data;
+    if (event.item.data.status === status) {
+      return;
+    }
+    try {
+      await this.store.updateTaskNow(event.item.data, { status });
+    } catch (error) {
+      this.toasts.error(error);
+    }
+  }
+}

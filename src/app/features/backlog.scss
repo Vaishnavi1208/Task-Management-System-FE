@@ -1,0 +1,39 @@
+section {
+  background: var(--app-column);
+}
+
+.list {
+  min-height: 3rem;
+  border: 1px solid var(--bs-border-color);
+  background: var(--app-card);
+}
+
+.row-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem 0.75rem;
+  color: var(--bs-body-color);
+  text-decoration: none;
+
+  &:not(:last-child) {
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+  &:hover {
+    background: var(--bs-tertiary-bg);
+  }
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+  .row-item app-due-date {
+    display: none;
+  }
+}

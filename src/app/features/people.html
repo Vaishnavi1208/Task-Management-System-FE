@@ -1,0 +1,83 @@
+<div class="page">
+  <h1 class="fs-4 mb-3">People</h1>
+  <div class="row g-4">
+    <section class="col-lg-7">
+      <h2 class="fs-6">Team</h2>
+      <ul class="list-group">
+        @for (person of people(); track person.userId) {
+          <li class="list-group-item d-flex align-items-center gap-2">
+            <app-avatars [userIds]="[person.userId]" />
+            <span class="me-auto text-break">
+              {{ person.username }}
+              @if (person.userId === auth.user()?.userId) {
+                <span class="text-body-secondary">(you)</span>
+              }
+            </span>
+            <span class="small text-body-secondary">
+              {{ person.open }} open {{ person.open === 1 ? 'task' : 'tasks' }}
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+    <div class="col-lg-5">
+      <section class="card p-3 mb-4">
+        <h2 class="fs-6">Add a person</h2>
+        <form #addForm (submit)="add($event, addForm)">
+          <label class="form-label" for="new-username">Username</label>
+          <input
+            id="new-username"
+            name="username"
+            class="form-control mb-3"
+            required
+            pattern=".*\S.*"
+            autocomplete="off"
+            [maxLength]="maxLength"
+          />
+          <label class="form-label" for="new-password">First password</label>
+          <input
+            id="new-password"
+            name="password"
+            type="password"
+            class="form-control mb-3"
+            required
+            autocomplete="new-password"
+            [minLength]="minPassword"
+          />
+          <button class="btn btn-primary btn-sm" [disabled]="busy()">Add person</button>
+        </form>
+      </section>
+      <section class="card p-3">
+        <h2 class="fs-6">Your account</h2>
+        <form #accountForm (submit)="saveAccount($event, accountForm)">
+          <label class="form-label" for="my-username">Username</label>
+          <input
+            id="my-username"
+            name="username"
+            class="form-control mb-3"
+            required
+            pattern=".*\S.*"
+            autocomplete="username"
+            [maxLength]="maxLength"
+            [value]="auth.user()?.username"
+          />
+          <label class="form-label" for="my-password">New password</label>
+          <input
+            id="my-password"
+            name="password"
+            type="password"
+            class="form-control"
+            autocomplete="new-password"
+            aria-describedby="my-password-help"
+            [minLength]="minPassword"
+          />
+          <p class="form-text" id="my-password-help">Leave empty to keep your password.</p>
+          <button class="btn btn-primary btn-sm" [disabled]="busy()">Save</button>
+          <button type="button" class="btn btn-link btn-sm" (click)="deactivate()">
+            Deactivate account
+          </button>
+        </form>
+      </section>
+    </div>
+  </div>
+</div>

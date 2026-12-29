@@ -1,0 +1,80 @@
+<div class="page">
+  <h1 class="fs-4 mb-3">Hello, {{ auth.user()?.username }}</h1>
+  <dl class="tiles mb-4">
+    @for (tile of tiles(); track tile.label) {
+      <div class="card p-3">
+        <dt class="small fw-normal text-body-secondary">{{ tile.label }}</dt>
+        <dd class="fs-2 fw-semibold mb-0">{{ tile.value }}</dd>
+      </div>
+    }
+  </dl>
+  <div class="row g-4">
+    <section class="col-lg-7">
+      <h2 class="fs-6">My open tasks</h2>
+      <div class="list-group">
+        @for (task of mine(); track task.taskId) {
+          <a
+            class="list-group-item list-group-item-action d-flex align-items-center gap-3"
+            [routerLink]="[]"
+            [queryParams]="{ task: task.taskId }"
+          >
+            <span class="task-key">#{{ task.taskId }}</span>
+            <span class="me-auto text-truncate">{{ task.title || 'Untitled task' }}</span>
+            <app-due-date [task]="task" />
+            <app-status-badge [status]="task.status" />
+          </a>
+        } @empty {
+          <p class="text-body-secondary">Nothing is assigned to you.</p>
+        }
+      </div>
+    </section>
+    <div class="col-lg-5">
+      <section class="mb-4">
+        <h2 class="fs-6">Active sprints</h2>
+        @for (item of sprints(); track item.sprint.sprintId) {
+          <div class="card p-3 mb-2">
+            <div class="d-flex gap-2">
+              <a routerLink="/board" class="me-auto">{{ item.sprint.name }}</a>
+              <span class="small">{{ item.done }} of {{ item.total }} done</span>
+            </div>
+            <div
+              class="progress my-2"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="item.percent"
+              [attr.aria-label]="item.sprint.name + ' progress'"
+            >
+              <div class="progress-bar" [style.width.%]="item.percent"></div>
+            </div>
+            @if (item.sprint.endDate) {
+              <span class="small text-body-secondary">
+                Ends {{ item.sprint.endDate | date: 'd MMM y' }}
+              </span>
+            }
+          </div>
+        } @empty {
+          <p class="text-body-secondary">No sprint is active.</p>
+        }
+      </section>
+      <section>
+        <h2 class="fs-6">All tasks by status</h2>
+        <table class="chart w-100">
+          <tbody>
+            @for (entry of byStatus(); track entry.value) {
+              <tr [title]="entry.label + ': ' + entry.count">
+                <th scope="row" class="small fw-normal pe-3 text-nowrap">{{ entry.label }}</th>
+                <td class="w-100">
+                  <span class="d-flex align-items-center gap-2">
+                    <span class="bar" [style.width.%]="entry.width * 0.85"></span>
+                    <span class="small">{{ entry.count }}</span>
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+</div>
