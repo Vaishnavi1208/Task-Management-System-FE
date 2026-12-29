@@ -1,0 +1,74 @@
+<div class="page">
+  @if (sprint(); as sprint) {
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-1">
+      <h1 class="fs-4 mb-0">{{ sprint.name }}</h1>
+      @if (active().length > 1) {
+        <select
+          class="form-select form-select-sm w-auto"
+          aria-label="Active sprint"
+          (change)="select($any($event.target).value)"
+        >
+          @for (option of active(); track option.sprintId) {
+            <option [value]="option.sprintId" [selected]="option.sprintId === sprint.sprintId">
+              {{ option.name }}
+            </option>
+          }
+        </select>
+      }
+      @if (sprint.startDate || sprint.endDate) {
+        <span class="small text-body-secondary">
+          {{ sprint.startDate | date: 'd MMM' }} – {{ sprint.endDate | date: 'd MMM y' }}
+        </span>
+      }
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary ms-auto"
+        (click)="actions.complete(sprint)"
+      >
+        Complete sprint
+      </button>
+    </div>
+    <p>{{ sprint.goal }}</p>
+    <app-filter-bar [(filter)]="filter" />
+    <div class="columns" cdkDropListGroup>
+      @for (column of columns(); track column.value) {
+        <section class="rounded p-2" [attr.aria-label]="column.label">
+          <h2 class="small fw-semibold px-1">
+            {{ column.label }}
+            <span class="text-body-secondary fw-normal ms-1">{{ column.tasks.length }}</span>
+          </h2>
+          <div
+            class="cards rounded"
+            cdkDropList
+            cdkDropListSortingDisabled
+            [cdkDropListData]="column.value"
+            (cdkDropListDropped)="drop($event)"
+          >
+            @for (task of column.tasks; track task.taskId) {
+              <a
+                class="task-card"
+                cdkDrag
+                [cdkDragData]="task"
+                [routerLink]="[]"
+                [queryParams]="{ task: task.taskId }"
+                queryParamsHandling="merge"
+                draggable="false"
+              >
+                <span class="d-block mb-2 text-break">{{ task.title || 'Untitled task' }}</span>
+                <span class="d-flex flex-wrap align-items-center gap-2">
+                  <span class="task-key">#{{ task.taskId }}</span>
+                  <app-due-date [task]="task" />
+                  <app-avatars class="ms-auto" [userIds]="task.assigneeIds" />
+                </span>
+              </a>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  } @else {
+    <h1 class="fs-4">Board</h1>
+    <p>No sprint is active. Plan one in the backlog and start it to see its tasks here.</p>
+    <a routerLink="/backlog" class="btn btn-primary">Go to the backlog</a>
+  }
+</div>
